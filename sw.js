@@ -1,4 +1,4 @@
-const CACHE = "mi-dia-v1";
+const CACHE = "mi-dia-v2";
 const ARCHIVOS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png",
   "https://cdn.jsdelivr.net/npm/@fontsource/andika@5/400.css",
   "https://cdn.jsdelivr.net/npm/@fontsource/andika@5/700.css"];

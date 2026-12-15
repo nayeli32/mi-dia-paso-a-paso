@@ -150,6 +150,10 @@ table{width:100%;border-collapse:collapse;background:#fff;font-size:15px}
 th,td{border:1px solid var(--borde);padding:8px;text-align:left}
 .bolita{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:middle;margin-right:4px}
 .tabla-scroll{overflow-x:auto}
+#instalar-caja{position:fixed;inset:0;background:rgba(47,58,52,.35);display:none;align-items:center;justify-content:center;z-index:30}
+#instalar-caja.visible{display:flex}
+.inst-pasos ol{margin:0;padding-left:22px;font-size:17px;line-height:1.5}
+.inst-pasos .nota{font-size:14px;color:var(--suave);margin-top:8px}
 #pin-caja{position:fixed;inset:0;background:rgba(47,58,52,.35);display:none;align-items:center;justify-content:center;z-index:30}
 #pin-caja.visible{display:flex}
 .modal{background:#fff;border-radius:20px;padding:20px;width:min(340px,90vw);display:flex;flex-direction:column;gap:12px}
@@ -164,7 +168,10 @@ th,td{border:1px solid var(--borde);padding:8px;text-align:left}
 <section id="inicio" class="pantalla activa">
   <header>
     <h1>Mi día paso a paso</h1>
-    <button class="boton chico" id="btn-docente">Mediador</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+      <button class="boton chico verde oculto" id="btn-instalar">⬇ Instalar app</button>
+      <button class="boton chico" id="btn-docente">Mediador</button>
+    </div>
   </header>
   <div class="codigo-box">
     <label for="codigo">Código del niño (lo escribe el mediador)</label>
@@ -312,6 +319,13 @@ th,td{border:1px solid var(--borde);padding:8px;text-align:left}
   </div>
 </section>
 
+<div id="instalar-caja">
+  <div class="modal">
+    <h3 id="inst-titulo">Instalar la app</h3>
+    <div id="inst-pasos" class="inst-pasos"></div>
+    <button class="boton chico verde" id="inst-cerrar">Entendido</button>
+  </div>
+</div>
 <div id="pin-caja">
   <div class="modal">
     <h3>Clave del mediador</h3>
@@ -921,6 +935,40 @@ cargar().then(() => { pintarInicio(); pintarNiveles(); });
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
+/* ---- botón Instalar app ---- */
+(() => {
+  const instalada = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  if (instalada || location.protocol !== "https:") return;
+  const ua = navigator.userAgent;
+  const esApple = /iPhone|iPad|iPod/.test(ua) || (ua.includes("Macintosh") && navigator.maxTouchPoints > 1);
+  const esXiaomi = /Redmi|Xiaomi|MI |POCO|M2\d{3}|2\d{3}[A-Z0-9]{4,}/i.test(ua);
+  let aviso = null;
+  const btn = $("#btn-instalar");
+  btn.classList.remove("oculto");
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); aviso = e; });
+  addEventListener("appinstalled", () => { btn.classList.add("oculto"); aviso = null; avisoToast("¡Listo! Busque el ícono «Mi día» en su pantalla"); });
+  function avisoToast(t) { try { aviso_(t); } catch (e) {} }
+  function aviso_(t) { const e = $("#toast"); e.textContent = t; e.classList.add("ver"); setTimeout(() => e.classList.remove("ver"), 3500); }
+  function mostrarPasos() {
+    let html;
+    if (esApple) html = `<ol><li>Abra este enlace en <b>Safari</b>.</li><li>Toque <b>Compartir</b> (el cuadrito con la flecha ⬆).</li><li>Toque <b>Agregar a pantalla de inicio</b> y luego <b>Agregar</b>.</li></ol>`;
+    else html = `<ol><li>Toque los <b>tres puntos ⋮</b> de Chrome, arriba a la derecha.</li><li>Toque <b>Instalar app</b> (o <b>Agregar a la pantalla principal</b>).</li><li>Confirme con <b>Instalar</b>.</li></ol>` +
+      `<p class="nota">${esXiaomi ? "<b>En Redmi o Xiaomi:</b> " : "Si no aparece el ícono: "}Ajustes → Aplicaciones → Chrome → Otros permisos → <b>Accesos directos en la pantalla de inicio</b> → Permitir. Luego intente otra vez.</p>`;
+    $("#inst-pasos").innerHTML = html;
+    $("#instalar-caja").classList.add("visible");
+  }
+  btn.onclick = async () => {
+    if (aviso) {
+      aviso.prompt();
+      const r = await aviso.userChoice.catch(() => null);
+      aviso = null;
+      if (r && r.outcome === "accepted") { aviso_(esXiaomi ? "Instalando… Si no aparece el ícono, revise el permiso de accesos directos de Chrome" : "Instalando… en unos segundos aparecerá el ícono «Mi día»"); return; }
+      return;
+    }
+    mostrarPasos();
+  };
+  $("#inst-cerrar").onclick = () => $("#instalar-caja").classList.remove("visible");
+})();
 </script>
 </body>
 </html>
